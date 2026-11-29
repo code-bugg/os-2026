@@ -1,0 +1,23 @@
+Lab 18 - Observe
+
+Q: What exactly does thread_switch save and load? Why is ra the register that
+makes execution continue in the other thread?
+
+thread_switch saves into old->ctx and loads from new->ctx exactly 14 registers
+(14 x 8 = 112 bytes): ra, sp and the callee-saved s0..s11. Nothing else is
+needed. thread_switch is called like an ordinary C function, so by the RISC-V
+calling convention the caller has already saved every caller-saved register
+(a0-a7, t0-t6) on its own stack if it needs them after the call. Only the
+registers that the callee must preserve, plus sp (which stack we are on) and
+ra (where we go), have to be swapped. The pc is not saved separately: it is
+represented by ra.
+
+ra makes execution continue in the other thread because the last instruction
+of thread_switch is "ret", which is "jr ra": it jumps to the address held in ra.
+Since ra was just loaded from the new thread's context, "ret" does not return
+to our own caller, but to the place where the new thread stopped last time
+(inside thread_schedule, right after its own call to thread_switch). For a
+thread that never ran, thread_create put the address of its function in ra, so
+the first switch "returns" into the start of the function, with sp already
+pointing to the top of its own stack. The switch of sp (the stack) and of ra
+(the code position) together is what changes the thread.
