@@ -1,0 +1,17 @@
+Lab 13 - notes.txt (Observe answers)
+
+1. One line costs 31 system calls (30 letters + newline), because write(1, p, 1) writes one
+   character. Between two calls the other process, running on another CPU at the same time,
+   does its own write, so the 31 calls of A and of b are interleaved. The kernel does not keep
+   the calls of one "line" together.
+
+2. In lines(): "sem_down(3);" before the loop with write(), and "sem_up(3);" after it (both under
+   if (uselock)). Semaphore 3 starts at 1, so it works as a lock around the whole line.
+
+3. wakeup(s) wakes ALL sleepers on s, but sem_up gave only ONE unit. The first process that gets the
+   spinlock takes it (value-- -> 0); the others find 0 again and must sleep again, so the test is a
+   while. A wake-up from kill() also leaves the value at 0 (handled by the killed() check).
+
+4. sem_up must acquire s->lock to change the value; if the sleeper kept the lock, sem_up would spin
+   forever and nobody would wake the sleeper (deadlock). Also xv6 panics if sched() is reached
+   with a spinlock held. sleep_prepare() before release() prevents a lost wake-up.
